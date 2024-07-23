@@ -9,7 +9,6 @@ or partial blocks ("proper tiles").
 
   call Grid_getTileIterator(itor, nodetype=LEAF)
   do while(itor%isValid())
-     call itor%currentTile(tileDesc)
 
      ! Do something with the current tile !
      
@@ -26,10 +25,10 @@ or partial blocks ("proper tiles").
 !! 1. Common interface for Paramesh, Amrex, UG grids
 !! 2. Proper tiles can be supported without (much) change to user code
 !! 3. Communications (guard cell filling) can be hidden in the intor%next() call
-^L
+
 ```
 ## Display 2
-This is how we access the current tile during an interation:
+This is how we access the current tile during an iteration:
 ```
 
   use Grid_iterator, ONLY : Grid_iterator_t
@@ -106,7 +105,7 @@ For example, this is how solution data are initialized:
 
 !! Note the different calling convention for Simulation_initBlock!
 !! (Passing both solnData and tileDesc is redundant, but is done for convenience.)
-``
+```
 ## Display 5
 We can get metainformation and operate on block data directly:
 ```F90
@@ -135,25 +134,32 @@ We can get metainformation and operate on block data directly:
      call itor%next()
   end do
   call Grid_releaseTileIterator(itor)
+```
+The `solnData` array always includes room for guard cells and interior cells.
 
-!! The solnData array always includes room for guard cells and interior cells.
-!!
-!! WARNING, GLOBAL INDEXING!
-!! The valid index ranges of solnData are different from FLASH!
-!! A global range for the indexes (at a given refinement level) is used.
-!! The data for each block are if declared by, for example:
-!!    real,dimension(NUNK_VARS,1-4:8+4,1-4:8+4,1) :: solnData ! for the first block,
-!!    real,dimension(NUNK_VARS,9-4:16+4,1-4:8+4,1) :: solnData ! for the first block,
-!!    ...
-!! for a 2D case with NXB=NYB=8, NGUARD=4 .
-!!
-!! WARNING, INDEX REORDERING!
-!! This is optional with Paramesh (see setup command), but REQUIRED with Amrex.
-!! The actual index order may be converted from
-!!    solnData(nvar,i,j,k)
-!! in user code to
-!!    solnData(i,j,k,nvar)
-!! when the source file contains a directive like
-!!  !!REORDER(4):solnData
-!!
+#### WARNING, GLOBAL INDEXING!
+The valid index ranges of solnData are different from FLASH!
+
+A global range for the indexes (at a given refinement level) is used.
+The data for each block are _as if_ declared by, for example:
+```F90
+    real,dimension(NUNK_VARS,1-4:8+4,1-4:8+4,1) :: solnData ! for the first block,
+    real,dimension(NUNK_VARS,9-4:16+4,1-4:8+4,1) :: solnData ! for the first block,
+    ...
+```
+for a 2D case with NXB=NYB=8, NGUARD=4 .
+
+#### WARNING, INDEX REORDERING!
+This is optional with Paramesh (see setup command), but REQUIRED with Amrex.
+The actual index order can be converted from
+```F90
+    solnData(nvar,i,j,k)
+```
+in user code to
+```F90
+    solnData(i,j,k,nvar)
+```
+when the `-reorder` `setup` flash is in effect and the source file contains a directive like
+```F90
+!!REORDER(4):solnData
 ```
